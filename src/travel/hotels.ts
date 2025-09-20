@@ -34,9 +34,24 @@ const getAmenityIcon = (amenity: string) => {
 };
 
 const getCardHtml = (hotel: any) => {
-  const imageUrl = hotel?.imagelinks && hotel.imagelinks.length > 0
-    ? hotel.imagelinks[0]
-    : imageComingSoon;
+  const normalizeUrl = (u: any) => {
+    const s = (u || '').toString().trim();
+    if (!s) return '';
+    if (/^(https?:|data:|blob:)/i.test(s)) return s;
+    if (s.startsWith('//')) return 'https:' + s;
+    return 'https://' + s;
+  };
+  const rawImage = (hotel?.imageLinks && hotel.imageLinks[0])
+    || (hotel?.imagelinks && hotel.imagelinks[0])
+    || (hotel?.image_links && hotel.image_links[0])
+    || (hotel?.images && hotel.images[0])
+    || (hotel?.photos && hotel.photos[0])
+    || (hotel?.photoUrls && hotel.photoUrls[0])
+    || (hotel?.thumbnail)
+    || (hotel?.image && (hotel.image.url || hotel.image))
+    || '';
+  const imageUrl = rawImage ? normalizeUrl(rawImage) : imageComingSoon;
+
   const amenitiesHtml = !hotel?.amenities || hotel.amenities[0] == null ? [] : hotel.amenities.map((amenity: string) => `
     <span class="flex items-center space-x-2 text-xs text-gray-200">
       <i class="${getAmenityIcon(amenity)}"></i>
@@ -62,7 +77,7 @@ const getCardHtml = (hotel: any) => {
 
   return `
     <div class="travel-card flex-none snap-center">
-      <img class="travel-card-image" src="${imageUrl}" alt="${name}">
+      <img class="travel-card-image" src="${imageUrl}" alt="${name}" loading="lazy">
       <div class="travel-card-info-top">
         ${priceHtml}
         ${ratingHtml}

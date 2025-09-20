@@ -315,8 +315,8 @@ const renderHotelsSection = (hotelRecommendations: any) => {
         <span>${amenity}</span>
       </span>
     `).join('');
-    const priceHtml = price ? `<div class=\"attraction-icon bg-gray-900 text-white flex items-center\"><span class=\"currency-symbol\">₹</span><span>${price}</span></div>` : '';
-    const ratingHtml = rating ? `<div class=\"attraction-rating flex items-center space-x-1\"><span>${rating}</span><i class=\"fas fa-star text-yellow-400\"></i></div>` : '';
+    const priceHtml = price ? `<div class="attraction-icon bg-gray-900 text-white flex items-center"><span class="currency-symbol">₹</span><span>${price}</span></div>` : '';
+    const ratingHtml = rating ? `<div class="attraction-rating flex items-center space-x-1"><span>${rating}</span><i class="fas fa-star text-yellow-400"></i></div>` : '';
 
     return `
       <div class="travel-card flex-none snap-center">
@@ -332,10 +332,10 @@ const renderHotelsSection = (hotelRecommendations: any) => {
         </div>
         <div class="travel-card-overlay">
           <div class="travel-card-details text-gray-200">
-            ${description ? `<p class=\"text-sm line-clamp-3 mb-3\">${description}</p>` : ''}
+            ${description ? `<p class="text-sm line-clamp-3 mb-3">${description}</p>` : ''}
             <div class="flex items-center justify-between mt-2">
-              ${website ? `<a href=\"${website}\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"visit-website text-blue-300 hover:underline text-sm font-medium\">Visit Website</a>` : `<span></span>`}
-              ${mapLink ? `<a href=\"${mapLink}\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"hotel-map-link ml-4\" title=\"Open in Google Maps\" aria-label=\"Open hotel in Google Maps\"><i class=\"fas fa-map-marker-alt\"></i></a>` : ''}
+              ${website ? `<a href="${website}" target="_blank" rel="noopener noreferrer" class="visit-website text-blue-300 hover:underline text-sm font-medium">Visit Website</a>` : `<span></span>`}
+              ${mapLink ? `<a href="${mapLink}" target="_blank" rel="noopener noreferrer" class="hotel-map-link ml-4" title="Open in Google Maps" aria-label="Open hotel in Google Maps"><i class="fas fa-map-marker-alt"></i></a>` : ''}
             </div>
             <div class="flex flex-wrap gap-2 mt-3">
               ${amenitiesHtml}

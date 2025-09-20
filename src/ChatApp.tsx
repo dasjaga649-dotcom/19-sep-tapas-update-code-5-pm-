@@ -631,8 +631,12 @@ const ChatApp: React.FC = () => {
               const json = await resp.json();
               loader.remove();
               row.remove();
-              const codeBlock = '```json\n' + JSON.stringify(json, null, 2) + '\n```';
-              createMessageBubble(codeBlock, false);
+              const flightsArray = Array.isArray(json) ? json : (Array.isArray(json?.data) ? json.data : (Array.isArray(json?.results) ? json.results : (Array.isArray(json?.flights) ? json.flights : [])));
+              if (flightsArray.length > 0) {
+                renderFlights(flightsArray, !isDesktopView, chatMessages!);
+              } else {
+                createMessageBubble('No flights found for your search.', false);
+              }
             } catch (err) {
               console.error('Flight fetch failed', err);
               loader.remove();
@@ -742,9 +746,6 @@ const ChatApp: React.FC = () => {
         // constants and helpers
         const HOTELS_API_URL = 'http://localhost:8000/tools/fetchHotels';
         const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-        const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-        const today = new Date();
-        const currentYear = today.getFullYear();
 
         const qs = (sel: string) => row.querySelector(sel) as HTMLElement | null;
         const qsi = (sel: string) => row.querySelector(sel) as HTMLInputElement | null;
@@ -929,31 +930,49 @@ const ChatApp: React.FC = () => {
           yearList?.addEventListener('click', (e) => handleClick(e, (val)=>{ selectedYear = val; if (selectedYear===nowYear && selectedMonth<currentMonth) { selectedMonth=currentMonth; selectedDay=currentDay; } }, ()=>{ populateMonthList(selectedYear); populateDayList(selectedYear, selectedMonth); }));
         };
 
-        // city autocomplete
-        const DUMMY_CITIES = [
-          { name: 'Varanasi', city: 'Varanasi', country: 'India' },
-          { name: 'Mumbai', city: 'Mumbai', country: 'India' },
-          { name: 'Delhi', city: 'Delhi', country: 'India' },
-          { name: 'Bangalore', city: 'Bangalore', country: 'India' },
-          { name: 'Jaipur', city: 'Jaipur', country: 'India' },
-          { name: 'Chennai', city: 'Chennai', country: 'India' }
-        ];
-        let autocompleteTimeout: any;
-        const displayCities = (cities: any[]) => {
-          if (!cityNameSuggestions) return;
-          cityNameSuggestions.innerHTML='';
-          if (cities.length>0){
-            cities.forEach((city: any)=>{
-              const item = document.createElement('div'); item.className='autocomplete-item';
-              item.innerHTML = `<div>${city.name}</div><div class="text-sm text-gray-500">${city.city}, ${city.country}</div>`;
-              item.addEventListener('click', ()=>{ if (cityNameInput) cityNameInput.value = city.city; cityNameSuggestions.classList.add('hidden'); });
-              cityNameSuggestions.appendChild(item);
-            });
-            cityNameSuggestions.classList.remove('hidden');
-          } else { cityNameSuggestions.classList.add('hidden'); }
+        // city autocomplete using Airport Search API
+        const getAirportApiUrlForHotels = () => {
+          const winBase = (window as any).__API_BASE__;
+          const base = (winBase || '').toString().trim();
+          if (base) return `${base.replace(/\/$/, '')}/tools/searchAirport`;
+          return 'http://localhost:8000/tools/searchAirport';
         };
-        cityNameInput.addEventListener('focus', ()=>{ if (cityNameInput.value.length===0) displayCities(DUMMY_CITIES); });
-        cityNameInput.addEventListener('input', (e: any)=>{ clearTimeout(autocompleteTimeout); autocompleteTimeout = setTimeout(()=>{ const s = e.target.value; const filtered = DUMMY_CITIES.filter(c=> c.name.toLowerCase().includes(s.toLowerCase())); displayCities(filtered); }, 300); });
+        const AIRPORT_API_URL_HOTEL = getAirportApiUrlForHotels();
+        let cityAutocompleteTimeout: any;
+        const fetchAndDisplayCities = async (query: string) => {
+          if (!cityNameSuggestions) return;
+          if (!query || query.trim().length < 2) { cityNameSuggestions.innerHTML=''; cityNameSuggestions.classList.add('hidden'); return; }
+          try {
+            const resp = await fetch(AIRPORT_API_URL_HOTEL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ searchString: query }) });
+            if (resp.status === 204) { cityNameSuggestions.classList.add('hidden'); return; }
+            if (!resp.ok) throw new Error(`API error ${resp.status}`);
+            const data = await resp.json();
+            const results = (data && Array.isArray(data.results)) ? data.results : (Array.isArray(data) ? data : []);
+            type CityOpt = { city: string; country: string };
+            const seen = new Set<string>();
+            const cities: CityOpt[] = (results as any[])
+              .map((ap: any): CityOpt => ({ city: ap.city || ap.airport_name || ap.iata || '', country: ap.country || '' }))
+              .filter((c: CityOpt) => Boolean(c.city))
+              .filter((c: CityOpt) => { const key = `${c.city}|${c.country}`; if (seen.has(key)) return false; seen.add(key); return true; })
+              .slice(0, 20);
+            cityNameSuggestions.innerHTML = '';
+            if (cities.length) {
+              cities.forEach((c: any) => {
+                const item = document.createElement('div');
+                item.className = 'autocomplete-item';
+                item.innerHTML = `<div>${c.city}</div><div class="text-sm text-gray-500">${[c.city, c.country].filter(Boolean).join(', ')}</div>`;
+                item.addEventListener('click', () => { if (cityNameInput) cityNameInput.value = c.city; cityNameSuggestions.classList.add('hidden'); });
+                cityNameSuggestions.appendChild(item);
+              });
+              cityNameSuggestions.classList.remove('hidden');
+            } else { cityNameSuggestions.classList.add('hidden'); }
+          } catch (err) {
+            console.error('Failed to fetch city suggestions', err);
+            cityNameSuggestions.classList.add('hidden');
+          }
+        };
+        cityNameInput.addEventListener('input', (e: any) => { clearTimeout(cityAutocompleteTimeout); cityAutocompleteTimeout = setTimeout(() => { fetchAndDisplayCities(e.target.value); }, 300); });
+        cityNameInput.addEventListener('focus', () => { if (cityNameInput && cityNameInput.value.trim().length >= 2) fetchAndDisplayCities(cityNameInput.value.trim()); });
 
         document.addEventListener('click', (e)=>{
           if (!row.contains(e.target as Node)) return;
@@ -992,8 +1011,12 @@ const ChatApp: React.FC = () => {
               if (!resp.ok) throw new Error(`Server error: ${resp.status}`);
               const json = await resp.json();
               loader.remove(); row.remove();
-              const codeBlock = '```json\n' + JSON.stringify(json, null, 2) + '\n```';
-              createMessageBubble(codeBlock, false);
+              const hotelsArray = Array.isArray(json) ? json : (Array.isArray(json?.data) ? json.data : (Array.isArray(json?.results) ? json.results : (Array.isArray(json?.hotels) ? json.hotels : [])));
+              if (hotelsArray.length > 0) {
+                renderHotels(hotelsArray, !isDesktopView, chatMessages!);
+              } else {
+                createMessageBubble('No hotels found for your search.', false);
+              }
             } catch (err){
               console.error('Hotel fetch failed', err);
               loader.remove(); setMsg('Failed to connect to the hotel search service.', 'error');
