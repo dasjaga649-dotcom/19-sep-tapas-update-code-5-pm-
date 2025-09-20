@@ -249,7 +249,12 @@ const attachEventListeners = (chatMessages: HTMLElement, flightData: any[]) => {
 export const renderFlights = (data: any[], isMobile: boolean, chatMessages: HTMLElement) => {
   const count = (data || []).length;
   const mainHtml = `
-    <div class="text-center text-gray-600 text-sm mb-3">${count ? `Showing ${count} of ${count} flights` : 'No flights found'}</div>
+    <div class="flex items-center justify-between mb-3">
+      <div class="text-gray-600 text-sm">${count ? `Showing ${count} of ${count} flights` : 'No flights found'}</div>
+      <button class="filter-btn text-gray-600 hover:text-gray-900 transition-colors" title="Filters & Sorts">
+        <i class="fas fa-filter"></i>
+      </button>
+    </div>
     <div id="flights-container" class="space-y-3">
       ${(data || []).map(getCardHtml).join('')}
     </div>
