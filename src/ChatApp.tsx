@@ -929,31 +929,48 @@ const ChatApp: React.FC = () => {
           yearList?.addEventListener('click', (e) => handleClick(e, (val)=>{ selectedYear = val; if (selectedYear===nowYear && selectedMonth<currentMonth) { selectedMonth=currentMonth; selectedDay=currentDay; } }, ()=>{ populateMonthList(selectedYear); populateDayList(selectedYear, selectedMonth); }));
         };
 
-        // city autocomplete
-        const DUMMY_CITIES = [
-          { name: 'Varanasi', city: 'Varanasi', country: 'India' },
-          { name: 'Mumbai', city: 'Mumbai', country: 'India' },
-          { name: 'Delhi', city: 'Delhi', country: 'India' },
-          { name: 'Bangalore', city: 'Bangalore', country: 'India' },
-          { name: 'Jaipur', city: 'Jaipur', country: 'India' },
-          { name: 'Chennai', city: 'Chennai', country: 'India' }
-        ];
-        let autocompleteTimeout: any;
-        const displayCities = (cities: any[]) => {
-          if (!cityNameSuggestions) return;
-          cityNameSuggestions.innerHTML='';
-          if (cities.length>0){
-            cities.forEach((city: any)=>{
-              const item = document.createElement('div'); item.className='autocomplete-item';
-              item.innerHTML = `<div>${city.name}</div><div class="text-sm text-gray-500">${city.city}, ${city.country}</div>`;
-              item.addEventListener('click', ()=>{ if (cityNameInput) cityNameInput.value = city.city; cityNameSuggestions.classList.add('hidden'); });
-              cityNameSuggestions.appendChild(item);
-            });
-            cityNameSuggestions.classList.remove('hidden');
-          } else { cityNameSuggestions.classList.add('hidden'); }
+        // city autocomplete using Airport Search API
+        const getAirportApiUrlForHotels = () => {
+          const winBase = (window as any).__API_BASE__;
+          const base = (winBase || '').toString().trim();
+          if (base) return `${base.replace(/\/$/, '')}/tools/searchAirport`;
+          return 'http://localhost:8000/tools/searchAirport';
         };
-        cityNameInput.addEventListener('focus', ()=>{ if (cityNameInput.value.length===0) displayCities(DUMMY_CITIES); });
-        cityNameInput.addEventListener('input', (e: any)=>{ clearTimeout(autocompleteTimeout); autocompleteTimeout = setTimeout(()=>{ const s = e.target.value; const filtered = DUMMY_CITIES.filter(c=> c.name.toLowerCase().includes(s.toLowerCase())); displayCities(filtered); }, 300); });
+        const AIRPORT_API_URL_HOTEL = getAirportApiUrlForHotels();
+        let cityAutocompleteTimeout: any;
+        const fetchAndDisplayCities = async (query: string) => {
+          if (!cityNameSuggestions) return;
+          if (!query || query.trim().length < 2) { cityNameSuggestions.innerHTML=''; cityNameSuggestions.classList.add('hidden'); return; }
+          try {
+            const resp = await fetch(AIRPORT_API_URL_HOTEL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ searchString: query }) });
+            if (resp.status === 204) { cityNameSuggestions.classList.add('hidden'); return; }
+            if (!resp.ok) throw new Error(`API error ${resp.status}`);
+            const data = await resp.json();
+            const results = (data && Array.isArray(data.results)) ? data.results : (Array.isArray(data) ? data : []);
+            const seen = new Set<string>();
+            const cities = results
+              .map((ap: any) => ({ city: ap.city || ap.airport_name || ap.iata || '', country: ap.country || '' }))
+              .filter(c => c.city)
+              .filter(c => { const key = `${c.city}|${c.country}`; if (seen.has(key)) return false; seen.add(key); return true; })
+              .slice(0, 20);
+            cityNameSuggestions.innerHTML = '';
+            if (cities.length) {
+              cities.forEach((c: any) => {
+                const item = document.createElement('div');
+                item.className = 'autocomplete-item';
+                item.innerHTML = `<div>${c.city}</div><div class="text-sm text-gray-500">${[c.city, c.country].filter(Boolean).join(', ')}</div>`;
+                item.addEventListener('click', () => { if (cityNameInput) cityNameInput.value = c.city; cityNameSuggestions.classList.add('hidden'); });
+                cityNameSuggestions.appendChild(item);
+              });
+              cityNameSuggestions.classList.remove('hidden');
+            } else { cityNameSuggestions.classList.add('hidden'); }
+          } catch (err) {
+            console.error('Failed to fetch city suggestions', err);
+            cityNameSuggestions.classList.add('hidden');
+          }
+        };
+        cityNameInput.addEventListener('input', (e: any) => { clearTimeout(cityAutocompleteTimeout); cityAutocompleteTimeout = setTimeout(() => { fetchAndDisplayCities(e.target.value); }, 300); });
+        cityNameInput.addEventListener('focus', () => { if (cityNameInput && cityNameInput.value.trim().length >= 2) fetchAndDisplayCities(cityNameInput.value.trim()); });
 
         document.addEventListener('click', (e)=>{
           if (!row.contains(e.target as Node)) return;
