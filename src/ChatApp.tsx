@@ -1007,8 +1007,12 @@ const ChatApp: React.FC = () => {
               if (!resp.ok) throw new Error(`Server error: ${resp.status}`);
               const json = await resp.json();
               loader.remove(); row.remove();
-              const codeBlock = '```json\n' + JSON.stringify(json, null, 2) + '\n```';
-              createMessageBubble(codeBlock, false);
+              const hotelsArray = Array.isArray(json) ? json : (Array.isArray(json?.data) ? json.data : (Array.isArray(json?.results) ? json.results : (Array.isArray(json?.hotels) ? json.hotels : [])));
+              if (hotelsArray.length > 0) {
+                renderHotels(hotelsArray, !isDesktopView, chatMessages!);
+              } else {
+                createMessageBubble('No hotels found for your search.', false);
+              }
             } catch (err){
               console.error('Hotel fetch failed', err);
               loader.remove(); setMsg('Failed to connect to the hotel search service.', 'error');
