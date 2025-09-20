@@ -8,47 +8,53 @@ const formatDuration = (minutes: number) => {
 };
 
 const getCardHtml = (flight: any) => {
-  const imageUrl = flight?.airline_logo ? flight.airline_logo : imageComingSoon;
-  const departureTime = flight?.departuredatetime ? new Date(flight.departuredatetime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-  const arrivalTime = flight?.arrivaldatetime ? new Date(flight.arrivaldatetime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-  const durationFormatted = typeof flight?.totalduration === 'number' ? formatDuration(flight.totalduration) : '';
-  const airlineLogo = imageUrl;
-  const travelClass = flight?.travelclass || 'Economy';
+  const logo = flight?.airline_logo || flight?.carrier_logo || imageComingSoon;
+  const airline = flight?.airline || flight?.carrier_name || flight?.carrier || '';
+  const dep = new Date(flight?.departuredatetime || flight?.departureDateTime || flight?.departure_time || flight?.departure);
+  const arr = new Date(flight?.arrivaldatetime || flight?.arrivalDateTime || flight?.arrival_time || flight?.arrival);
+  const depTime = isNaN(dep.getTime()) ? '' : dep.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  const arrTime = isNaN(arr.getTime()) ? '' : arr.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  const depDate = isNaN(dep.getTime()) ? '' : dep.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: '2-digit', year: 'numeric' });
+  const arrDate = isNaN(arr.getTime()) ? '' : arr.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: '2-digit', year: 'numeric' });
+  const from = flight?.departureairportcode || flight?.from || flight?.source || '';
+  const to = flight?.arrivalairportcode || flight?.to || flight?.destination || '';
+  const duration = typeof flight?.totalduration === 'number' ? formatDuration(flight.totalduration) : (flight?.duration || '');
+  const stopsVal = flight?.stops ?? (Array.isArray(flight?.segments) ? Math.max(0, flight.segments.length - 1) : undefined);
+  const stopsText = stopsVal === 0 ? 'Non-stop' : (stopsVal ? `${stopsVal} stop${stopsVal>1?'s':''}` : '');
+  const currency = (flight?.priceCurrency || flight?.currency || '').toString().toUpperCase() || 'USD';
+  const price = flight?.price ?? flight?.amount ?? '';
+  const travelClass = flight?.travelclass || flight?.cabin || 'Economy';
 
   return `
-    <div class="travel-card flex-none snap-center">
-      <img class="travel-card-image" src="${backgroundImage}" alt="Flight Background">
-      <div class="travel-card-info-top">
-        <div class="flight-logo-container">
-          <img src="${airlineLogo}" alt="${flight?.airline || ''} logo">
-        </div>
-        <div class="attraction-icon bg-gray-900 text-white flex items-center">
-          <span class="currency-symbol">₹</span>
-          <span>${flight?.price ?? ''}</span>
-        </div>
-        <div class="attraction-rating flex items-center space-x-1">
-          <span>${travelClass}</span>
-          <i class="fas fa-plane text-yellow-400"></i>
+    <div class="bg-white rounded-2xl shadow-md border border-gray-200 p-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-[160px]">
+        <img src="${logo}" alt="${airline} logo" class="w-10 h-10 rounded object-contain bg-white"/>
+        <div class="flex flex-col">
+          <div class="font-semibold text-gray-800">${airline}</div>
+          <span class="px-2 py-0.5 text-xs bg-gray-100 text-gray-700 rounded-full inline-block mt-1">${travelClass}</span>
         </div>
       </div>
-      <div class="travel-card-title text-white">
-        <h4 class="text-xl font-bold mb-1 flex items-center space-x-2">
-          <span>${flight?.airline || ''}</span>
-        </h4>
-      </div>
-      <div class="travel-card-overlay">
-        <div class="travel-card-details text-gray-200">
-          <div class="flex justify-between items-center text-sm font-medium text-gray-200">
-            <span>${flight?.departureairportcode || ''}</span>
-            <i class="fas fa-arrow-right"></i>
-            <span>${flight?.arrivalairportcode || ''}</span>
-          </div>
-          <div class="flex justify-between text-xs text-gray-300">
-            <span>${departureTime}</span>
-            <span>${arrivalTime}</span>
-          </div>
-          <div class="text-xs text-gray-300 mt-2">${durationFormatted ? `Duration: ${durationFormatted}` : ''}</div>
+      <div class="flex-1 grid grid-cols-3 gap-4">
+        <div class="flex flex-col">
+          <div class="text-2xl font-bold leading-tight">${depTime}</div>
+          <div class="text-xs text-gray-500">${from}</div>
+          <div class="text-xs text-gray-500">${depDate}</div>
         </div>
+        <div class="flex flex-col items-center justify-center">
+          <div class="font-medium">${duration}</div>
+          <div class="text-xs text-gray-500">${stopsText}</div>
+        </div>
+        <div class="flex flex-col items-end">
+          <div class="text-2xl font-bold leading-tight">${arrTime}</div>
+          <div class="text-xs text-gray-500">${to}</div>
+          <div class="text-xs text-gray-500">${arrDate}</div>
+        </div>
+      </div>
+      <div class="flex flex-col items-end gap-2 min-w-[120px]">
+        <div class="text-right">
+          <div class="text-gray-900 font-semibold">${currency} ${price}</div>
+        </div>
+        <button class="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 text-sm">Select Flight</button>
       </div>
     </div>
   `;
