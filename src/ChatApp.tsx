@@ -944,11 +944,12 @@ const ChatApp: React.FC = () => {
             if (!resp.ok) throw new Error(`API error ${resp.status}`);
             const data = await resp.json();
             const results = (data && Array.isArray(data.results)) ? data.results : (Array.isArray(data) ? data : []);
+            type CityOpt = { city: string; country: string };
             const seen = new Set<string>();
-            const cities = results
-              .map((ap: any) => ({ city: ap.city || ap.airport_name || ap.iata || '', country: ap.country || '' }))
-              .filter(c => c.city)
-              .filter(c => { const key = `${c.city}|${c.country}`; if (seen.has(key)) return false; seen.add(key); return true; })
+            const cities: CityOpt[] = (results as any[])
+              .map((ap: any): CityOpt => ({ city: ap.city || ap.airport_name || ap.iata || '', country: ap.country || '' }))
+              .filter((c: CityOpt) => Boolean(c.city))
+              .filter((c: CityOpt) => { const key = `${c.city}|${c.country}`; if (seen.has(key)) return false; seen.add(key); return true; })
               .slice(0, 20);
             cityNameSuggestions.innerHTML = '';
             if (cities.length) {
