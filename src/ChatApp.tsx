@@ -742,9 +742,6 @@ const ChatApp: React.FC = () => {
         // constants and helpers
         const HOTELS_API_URL = 'http://localhost:8000/tools/fetchHotels';
         const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-        const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-        const today = new Date();
-        const currentYear = today.getFullYear();
 
         const qs = (sel: string) => row.querySelector(sel) as HTMLElement | null;
         const qsi = (sel: string) => row.querySelector(sel) as HTMLInputElement | null;
