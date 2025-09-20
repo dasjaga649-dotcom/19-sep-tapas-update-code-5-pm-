@@ -631,8 +631,12 @@ const ChatApp: React.FC = () => {
               const json = await resp.json();
               loader.remove();
               row.remove();
-              const codeBlock = '```json\n' + JSON.stringify(json, null, 2) + '\n```';
-              createMessageBubble(codeBlock, false);
+              const flightsArray = Array.isArray(json) ? json : (Array.isArray(json?.data) ? json.data : (Array.isArray(json?.results) ? json.results : (Array.isArray(json?.flights) ? json.flights : [])));
+              if (flightsArray.length > 0) {
+                renderFlights(flightsArray, !isDesktopView, chatMessages!);
+              } else {
+                createMessageBubble('No flights found for your search.', false);
+              }
             } catch (err) {
               console.error('Flight fetch failed', err);
               loader.remove();
