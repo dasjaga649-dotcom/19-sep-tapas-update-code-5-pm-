@@ -43,6 +43,7 @@ const getCardHtml = (hotel: any) => {
   };
   const rawImage = (hotel?.imageLinks && hotel.imageLinks[0])
     || (hotel?.imagelinks && hotel.imagelinks[0])
+    || (hotel?.image_links && hotel.image_links[0])
     || (hotel?.images && hotel.images[0])
     || (hotel?.photos && hotel.photos[0])
     || (hotel?.photoUrls && hotel.photoUrls[0])
